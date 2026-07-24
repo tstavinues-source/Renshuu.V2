@@ -14,14 +14,23 @@
     <div class="bg-orb orb-3"></div>
 
     <div class="dashboard-container">
+        <!-- decorative sparkles / plus marks -->
+        <svg class="deco plus deco-1" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 3v18M3 12h18"/></svg>
+        <svg class="deco spark deco-2" viewBox="0 0 24 24" fill="currentColor"><path d="M12 2l1.8 6.2L20 10l-6.2 1.8L12 18l-1.8-6.2L4 10l6.2-1.8z"/></svg>
+        <svg class="deco plus deco-3" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 3v18M3 12h18"/></svg>
+        <svg class="deco spark deco-4" viewBox="0 0 24 24" fill="currentColor"><path d="M12 2l1.8 6.2L20 10l-6.2 1.8L12 18l-1.8-6.2L4 10l6.2-1.8z"/></svg>
+        <svg class="deco plus deco-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 3v18M3 12h18"/></svg>
+
         <header class="top-bar">
             <div class="user-profile">
                 <div class="avatar-circle"><span id="userInitial">R</span></div>
                 <span id="userName">Pejuang Kanji</span>
             </div>
-            <div class="points-display">
-                <span class="gem-icon">💎</span>
-                <span id="userPoints">0</span>
+            <div class="gem-badge">
+                <div class="gem-badge-inner">
+                    <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M6 3h12l4 6-10 12L2 9z"/><path d="M2 9h20M9.5 3 8 9l4 12 4-12-1.5-6"/></svg>
+                    <span id="userPoints">0</span>
+                </div>
             </div>
         </header>
 
@@ -30,31 +39,43 @@
             <p class="subtitle">Pilih arena latihanmu</p>
         </div>
 
-        <div class="menu-grid">
-            <button class="diamond-btn neon-cyan" onclick="window.location.href='quiz.html?mode=kanji-arti'">
-                <div class="diamond-content">
-                    <span class="btn-icon">🔤</span><span class="btn-title">Kanji ➔ Arti</span><span class="btn-desc">Tebak Bahasa Indonesia</span>
-                </div>
+        <div class="style-toggle" id="styleToggle">
+            <div class="style-toggle-glider" id="styleGlider"></div>
+            <button type="button" class="active" data-style="mcq">
+                <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="7" height="7" rx="1.5"/><rect x="14" y="3" width="7" height="7" rx="1.5"/><rect x="3" y="14" width="7" height="7" rx="1.5"/><rect x="14" y="14" width="7" height="7" rx="1.5"/></svg>
+                Pilihan Ganda
             </button>
-            <button class="diamond-btn neon-pink" onclick="window.location.href='quiz.html?mode=kanji-hiragana'">
-                <div class="diamond-content">
-                    <span class="btn-icon">あ</span><span class="btn-title">Kanji ➔ Baca</span><span class="btn-desc">Tebak Hiragana</span>
-                </div>
-            </button>
-            <button class="diamond-btn neon-purple" onclick="window.location.href='quiz.html?mode=hiragana-arti'">
-                <div class="diamond-content">
-                    <span class="btn-icon">📖</span><span class="btn-title">Baca ➔ Arti</span><span class="btn-desc">Dari Hiragana ke ID</span>
-                </div>
-            </button>
-            <button class="diamond-btn neon-yellow" onclick="window.location.href='quiz.html?mode=true-flashcard'">
-                <div class="diamond-content">
-                    <span class="btn-icon">⚡</span><span class="btn-title">Flashcard</span><span class="btn-desc">Kartu Bolak-Balik</span>
-                </div>
+            <button type="button" data-style="flip">
+                <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="5" width="13" height="14" rx="2"/><path d="M20 9v8a2 2 0 0 1-2 2h-2"/><path d="M20 9l-3-3m3 3-3 3"/></svg>
+                Kartu Balik
             </button>
         </div>
 
-        <div class="list-btn-container">
-            <button id="btnOpenDictionary" class="action-btn" style="width: 100%; margin-top: 20px;">📚 Buka Kamus Kosakata</button>
+        <div class="menu-grid" id="menuGrid">
+            <button class="diamond-btn neon-cyan" data-mode="kanji-arti">
+                <div class="diamond-content">
+                    <svg class="btn-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 7V5a1 1 0 0 1 1-1h5M4 17v2a1 1 0 0 0 1 1h5M20 7V5a1 1 0 0 0-1-1h-5M20 17v2a1 1 0 0 1-1 1h-5"/><path d="M8 12h2m4 0h2M12 9v6"/></svg>
+                    <span class="btn-title">Kanji ➔ Arti</span><span class="btn-desc">Tebak Bahasa Indonesia</span>
+                </div>
+            </button>
+            <button class="diamond-btn neon-pink" data-mode="kanji-hiragana">
+                <div class="diamond-content">
+                    <svg class="btn-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 10c2-4 4-6 9-6s7 2 9 6M3 14c2 4 4 6 9 6s7-2 9-6"/><path d="M8 12h.01M12 12h.01M16 12h.01"/></svg>
+                    <span class="btn-title">Kanji ➔ Baca</span><span class="btn-desc">Tebak Hiragana</span>
+                </div>
+            </button>
+            <button class="diamond-btn neon-purple" data-mode="hiragana-arti">
+                <div class="diamond-content">
+                    <svg class="btn-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20"/><path d="M6.5 2H20v20H6.5A2.5 2.5 0 0 1 4 19.5v-15A2.5 2.5 0 0 1 6.5 2z"/><path d="M9 7h7M9 11h5"/></svg>
+                    <span class="btn-title">Baca ➔ Arti</span><span class="btn-desc">Dari Hiragana ke ID</span>
+                </div>
+            </button>
+            <button class="diamond-btn neon-teal size-sm" id="btnOpenDictionary">
+                <div class="diamond-content">
+                    <svg class="btn-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="4" y="3" width="16" height="18" rx="2"/><path d="M8 3v18M8 8h8M8 13h5"/></svg>
+                    <span class="btn-title">Kamus</span><span class="btn-desc">Daftar Kosakata</span>
+                </div>
+            </button>
         </div>
     </div>
 
@@ -62,7 +83,10 @@
         <div class="modal-content">
             <div class="modal-header">
                 <h2>Kamus Kosakata</h2>
-                <button id="btnCloseDictionary" class="exit-btn">✖ Tutup</button>
+                <button id="btnCloseDictionary" class="exit-btn">
+                    <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><path d="M18 6 6 18M6 6l12 12"/></svg>
+                    Tutup
+                </button>
             </div>
             <div class="modal-filters">
                 <p>Tandai kosakata yang sudah kamu hafal agar tidak muncul di latihan.</p>
