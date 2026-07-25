@@ -3,6 +3,15 @@ import { ref, get, child } from "https://www.gstatic.com/firebasejs/10.8.0/fireb
 
 const urlParams = new URLSearchParams(window.location.search);
 const currentMode = urlParams.get('mode') || 'kanji-arti';
+const currentStyle = urlParams.get('style') === 'flip' ? 'flip' : 'mcq';
+
+// Konfigurasi tiap kategori: apa yang ditanya & apa jawabannya
+const MODE_CONFIG = {
+    'kanji-arti':     { ask: 'kanji',    answer: 'arti',     hint: 'Apa Arti dari:',   backHint: 'Arti & Cara Baca', sub: 'hiragana' },
+    'kanji-hiragana': { ask: 'kanji',    answer: 'hiragana', hint: 'Cara bacanya:',    backHint: 'Cara Baca',        sub: null },
+    'hiragana-arti':  { ask: 'hiragana', answer: 'arti',     hint: 'Apa Arti dari:',   backHint: 'Arti',             sub: 'kanji' }
+};
+const cfg = MODE_CONFIG[currentMode] || MODE_CONFIG['kanji-arti'];
 
 let fullData = [];
 let currentQuestion = {};
@@ -10,11 +19,15 @@ let score = 0;
 let streak = 0;
 let timer;
 let timeLeft = 10;
+let cardRevealed = false;
 
 const flashcard = document.getElementById('flashcard');
 const cardFront = document.querySelector('.card-front');
 const questionText = document.getElementById('questionText');
 const questionHint = document.getElementById('questionHint');
+const backHint = document.getElementById('backHint');
+const answerMain = document.getElementById('answerMain');
+const answerSub = document.getElementById('answerSub');
 const flipHint = document.getElementById('flipHint');
 const timerBar = document.getElementById('timerBar');
 const timerWrapper = document.getElementById('timerWrapper');
@@ -28,6 +41,45 @@ const buttons = [
 
 document.getElementById('btnExit').addEventListener('click', () => { window.location.href = 'index.html'; });
 
+/* =========================================================
+   EFEK SUARA — disintesis langsung, tanpa file audio eksternal
+   ========================================================= */
+let audioCtx;
+function getAudioCtx() {
+    if (!audioCtx) audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+    return audioCtx;
+}
+function playTone(freq, startTime, duration, type = 'sine', gainPeak = 0.18) {
+    const ctx = getAudioCtx();
+    const osc = ctx.createOscillator();
+    const gain = ctx.createGain();
+    osc.type = type;
+    osc.frequency.setValueAtTime(freq, startTime);
+    gain.gain.setValueAtTime(0, startTime);
+    gain.gain.linearRampToValueAtTime(gainPeak, startTime + 0.015);
+    gain.gain.exponentialRampToValueAtTime(0.001, startTime + duration);
+    osc.connect(gain).connect(ctx.destination);
+    osc.start(startTime);
+    osc.stop(startTime + duration + 0.05);
+}
+function playCorrectSound() {
+    const ctx = getAudioCtx();
+    const now = ctx.currentTime;
+    playTone(523.25, now, 0.12, 'triangle');
+    playTone(659.25, now + 0.09, 0.12, 'triangle');
+    playTone(783.99, now + 0.18, 0.22, 'triangle');
+}
+function playWrongSound() {
+    const ctx = getAudioCtx();
+    const now = ctx.currentTime;
+    playTone(196, now, 0.22, 'sawtooth', 0.12);
+    playTone(146.83, now + 0.1, 0.28, 'sawtooth', 0.12);
+}
+function playFlipSound() {
+    const ctx = getAudioCtx();
+    playTone(880, ctx.currentTime, 0.08, 'sine', 0.08);
+}
+
 async function loadData() {
     const dbRef = ref(db);
     try {
@@ -38,7 +90,6 @@ async function loadData() {
 
         let allData = [...kanjiData, ...tangoData].filter(item => item !== null && item !== undefined);
 
-        // FILTER: Buang item yang sudah dihafal
         let hiddenIds = JSON.parse(localStorage.getItem('renshuu_hidden_ids')) || [];
         fullData = allData.filter(item => !hiddenIds.includes(item.id));
 
@@ -52,13 +103,13 @@ async function loadData() {
 
         document.getElementById('quizArea').style.display = 'block';
 
-        // Setup UI untuk mode Kartu Bolak-Balik
-        if (currentMode === 'true-flashcard') {
+        if (currentStyle === 'flip') {
             optionsGrid.style.display = 'none';
             timerWrapper.style.display = 'none';
             trueFlashcardControls.style.display = 'flex';
             document.querySelector('.score-board').style.display = 'none';
-            flipHint.style.display = 'flex';
+        } else {
+            flashcard.classList.add('no-flip');
         }
 
         nextQuestion();
@@ -76,7 +127,6 @@ function shuffleArray(array) {
 }
 
 function nextQuestion() {
-    // Jika data habis di tengah sesi Kartu Bolak-Balik
     if (fullData.length === 0) {
         document.getElementById('quizArea').style.display = 'none';
         document.getElementById('resultScreen').style.display = 'block';
@@ -85,52 +135,59 @@ function nextQuestion() {
     }
 
     currentQuestion = fullData[Math.floor(Math.random() * fullData.length)];
-
-    // Balik kartu ke posisi depan sebelum soal baru muncul
     flashcard.classList.remove('is-flipped');
+    cardRevealed = false;
 
-    if (currentMode === 'true-flashcard') {
-        questionHint.innerText = 'Apa cara baca & artinya?';
-        questionText.innerText = currentQuestion.kanji;
-        document.getElementById('answerHiragana').innerText = currentQuestion.hiragana;
-        document.getElementById('answerArti').innerText = currentQuestion.arti;
+    if (currentStyle === 'flip') {
+        questionHint.innerText = cfg.hint;
+        questionText.innerText = currentQuestion[cfg.ask];
+        backHint.innerText = cfg.backHint;
+        answerMain.innerText = currentQuestion[cfg.answer];
+        answerSub.innerText = cfg.sub ? currentQuestion[cfg.sub] : '';
+        answerSub.style.display = cfg.sub ? 'block' : 'none';
+
         document.getElementById('btnReveal').style.display = 'block';
         document.getElementById('nextCardControls').style.display = 'none';
         flipHint.style.display = 'flex';
     } else {
-        // Logika Pilihan Ganda
         resetTimer();
         buttons.forEach(btn => { btn.className = "option-btn"; btn.disabled = false; });
-        let askProp, answerProp, hintStr;
-        if (currentMode === 'kanji-arti') { askProp = 'kanji'; answerProp = 'arti'; hintStr = 'Apa Arti dari:'; }
-        else if (currentMode === 'kanji-hiragana') { askProp = 'kanji'; answerProp = 'hiragana'; hintStr = 'Cara bacanya:'; }
-        else if (currentMode === 'hiragana-arti') { askProp = 'hiragana'; answerProp = 'arti'; hintStr = 'Apa Arti dari:'; }
 
-        questionHint.innerText = hintStr;
-        questionText.innerText = currentQuestion[askProp];
+        questionHint.innerText = cfg.hint;
+        questionText.innerText = currentQuestion[cfg.ask];
 
-        let options = [currentQuestion[answerProp]];
+        let options = [currentQuestion[cfg.answer]];
         while (options.length < 4) {
-            let randomWrong = fullData[Math.floor(Math.random() * fullData.length)][answerProp];
+            let randomWrong = fullData[Math.floor(Math.random() * fullData.length)][cfg.answer];
             if (!options.includes(randomWrong)) options.push(randomWrong);
         }
         options = shuffleArray(options);
         buttons.forEach((btn, index) => {
             btn.innerText = options[index];
-            btn.onclick = () => checkAnswer(btn, options[index] === currentQuestion[answerProp]);
+            btn.onclick = () => checkAnswer(btn, options[index] === currentQuestion[cfg.answer]);
         });
         startTimer();
     }
 }
 
-// Logika Interaksi Kartu Bolak-Balik (flip 3D asli)
+/* ---------- Interaksi Kartu Balik: bisa dibolak-balik bebas ---------- */
 document.getElementById('btnReveal').addEventListener('click', revealCard);
-flashcard.addEventListener('click', () => { if (currentMode === 'true-flashcard') revealCard(); });
+flashcard.addEventListener('click', () => {
+    if (currentStyle !== 'flip') return;
+    if (!cardRevealed) {
+        revealCard();
+    } else {
+        flashcard.classList.toggle('is-flipped');
+        playFlipSound();
+    }
+});
 
 function revealCard() {
-    if (currentMode !== 'true-flashcard' || flashcard.classList.contains('is-flipped')) return;
+    if (currentStyle !== 'flip' || cardRevealed) return;
+    cardRevealed = true;
     flashcard.classList.add('is-flipped');
     flipHint.style.display = 'none';
+    playFlipSound();
 
     document.getElementById('btnReveal').style.display = 'none';
     document.getElementById('nextCardControls').style.display = 'flex';
@@ -138,17 +195,15 @@ function revealCard() {
 
 document.getElementById('btnNextCard').addEventListener('click', nextQuestion);
 document.getElementById('btnMarkLearned').addEventListener('click', () => {
-    // Tambahkan ke Local Storage lalu lanjut
     let hiddenIds = JSON.parse(localStorage.getItem('renshuu_hidden_ids')) || [];
     hiddenIds.push(currentQuestion.id);
     localStorage.setItem('renshuu_hidden_ids', JSON.stringify(hiddenIds));
 
-    // Buang dari array sesi ini agar tidak keluar lagi
     fullData = fullData.filter(item => item.id !== currentQuestion.id);
     nextQuestion();
 });
 
-// Pilihan Ganda: Cek Jawaban & Timer
+/* ---------- Pilihan Ganda: Cek Jawaban & Timer ---------- */
 function checkAnswer(clickedBtn, isCorrect) {
     clearInterval(timer);
     buttons.forEach(btn => btn.disabled = true);
@@ -159,20 +214,21 @@ function checkAnswer(clickedBtn, isCorrect) {
         streak++;
         score += (10 + (streak * 2) + Math.floor(timeLeft));
         streakDisplay.classList.remove('pulse');
-        void streakDisplay.offsetWidth; // restart animasi
+        void streakDisplay.offsetWidth;
         streakDisplay.classList.add('pulse');
+        playCorrectSound();
     } else {
         clickedBtn.classList.add('wrong');
         cardFront.style.borderColor = "var(--neon-red)";
         cardFront.style.boxShadow = "0 0 30px rgba(255,56,96,0.4), inset 0 0 30px rgba(255,56,96,0.08)";
         streak = 0;
         buttons.forEach(btn => {
-            let correctAns = (currentMode === 'kanji-arti' || currentMode === 'hiragana-arti') ? currentQuestion.arti : currentQuestion.hiragana;
-            if (btn.innerText === correctAns) btn.classList.add('correct');
+            if (btn.innerText === currentQuestion[cfg.answer]) btn.classList.add('correct');
         });
+        playWrongSound();
     }
-    document.getElementById('scoreDisplay').innerText = `💎 ${score}`;
-    document.getElementById('streakDisplay').innerText = `🔥 Streak: ${streak}`;
+    document.getElementById('scoreValue').textContent = score;
+    document.getElementById('streakValue').textContent = streak;
     setTimeout(() => {
         cardFront.style.borderColor = "var(--neon-purple)";
         cardFront.style.boxShadow = "0 0 30px rgba(181, 56, 255, 0.28), inset 0 0 30px rgba(181, 56, 255, 0.05)";
