@@ -1,7 +1,7 @@
 /* =========================================================
-   RENSHUU — DESIGN SYSTEM
-   "Neon Osaka" — deepened: filled gradient shards, real
-   card-flip physics, glass layers, ambient motion.
+   RENSHUU — DESIGN SYSTEM v2
+   Layered gem cluster, custom iconography, real card physics,
+   synthesized audio feedback.
    ========================================================= */
 
 * {
@@ -18,19 +18,19 @@
     --text-main: #ffffff;
     --text-muted: #9494b8;
 
-    /* Neon Osaka palette */
     --neon-cyan: #00f3ff;
     --neon-pink: #ff2e92;
     --neon-purple: #b538ff;
     --neon-yellow: #ffd23f;
     --neon-green: #39ff9d;
     --neon-red: #ff3860;
+    --neon-teal: #00e0a8;
 
-    /* filled gradients for shard blocks */
     --grad-cyan: linear-gradient(150deg, #38e9ff 0%, #0066ff 100%);
     --grad-pink: linear-gradient(150deg, #ff6ec7 0%, #e6006e 100%);
     --grad-purple: linear-gradient(150deg, #d17bff 0%, #6a00e0 100%);
     --grad-yellow: linear-gradient(150deg, #ffe680 0%, #ff9d00 100%);
+    --grad-teal: linear-gradient(150deg, #5cffd6 0%, #00a884 100%);
 
     --ease-pop: cubic-bezier(0.175, 0.885, 0.32, 1.275);
 }
@@ -49,6 +49,8 @@ body {
         radial-gradient(circle at 50% 0%, #171728 0%, #06060c 70%);
     background-attachment: fixed;
 }
+
+svg.icon { width: 1em; height: 1em; display: inline-block; vertical-align: -0.15em; }
 
 /* ---------- AMBIENT BACKGROUND ---------- */
 .bg-particles {
@@ -81,6 +83,25 @@ body {
 @keyframes float-orb {
     0%, 100% { transform: translate(0, 0) scale(1); }
     50% { transform: translate(20px, -30px) scale(1.1); }
+}
+
+/* decorative sparkle / plus marks (dashboard only) */
+.deco {
+    position: absolute;
+    color: rgba(255,255,255,0.25);
+    pointer-events: none;
+    z-index: 1;
+}
+.deco.plus { width: 18px; height: 18px; }
+.deco.spark { width: 14px; height: 14px; animation: twinkle 3s ease-in-out infinite; }
+.deco-1 { top: 6%; left: 78%; }
+.deco-2 { top: 18%; left: 10%; animation-delay: 0.6s; }
+.deco-3 { top: 38%; left: 88%; animation-delay: 1.2s; }
+.deco-4 { top: 58%; left: 6%; animation-delay: 1.8s; }
+.deco-5 { top: 78%; left: 82%; animation-delay: 2.4s; }
+@keyframes twinkle {
+    0%, 100% { opacity: 0.15; transform: scale(0.85); }
+    50% { opacity: 0.6; transform: scale(1.15); }
 }
 
 /* =========================================================
@@ -129,6 +150,7 @@ body {
     font-weight: 700;
     letter-spacing: 0.3px;
     position: relative;
+    cursor: pointer;
 }
 #userName::after {
     content: '✎';
@@ -138,25 +160,33 @@ body {
     opacity: 0.6;
 }
 
-.points-display {
-    background: rgba(255, 255, 255, 0.06);
-    border: 1px solid rgba(255,255,255,0.12);
-    padding: 8px 16px;
-    border-radius: 20px;
-    backdrop-filter: blur(8px);
+/* Gem badge — small diamond, echoes the reference screenshot */
+.gem-badge {
+    width: 64px;
+    height: 64px;
+    background: rgba(20, 20, 34, 0.85);
+    border: 2px solid var(--neon-cyan);
+    border-radius: 16px;
+    transform: rotate(45deg);
     display: flex;
     align-items: center;
-    gap: 8px;
-    font-family: 'Orbitron', sans-serif;
-    font-weight: 700;
-    box-shadow: 0 0 14px rgba(255, 210, 63, 0.15);
+    justify-content: center;
+    box-shadow: 0 0 18px rgba(0, 243, 255, 0.3), inset 0 0 12px rgba(0, 243, 255, 0.1);
 }
-.gem-icon { filter: drop-shadow(0 0 4px var(--neon-yellow)); }
+.gem-badge-inner {
+    transform: rotate(-45deg);
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 1px;
+}
+.gem-badge-inner .icon { color: var(--neon-cyan); width: 18px; height: 18px; filter: drop-shadow(0 0 4px var(--neon-cyan)); }
+.gem-badge-inner span { font-family: 'Orbitron', sans-serif; font-weight: 700; font-size: 0.78rem; }
 
 /* ---------- TITLE ---------- */
 .title-section {
     text-align: center;
-    margin-bottom: 40px;
+    margin-bottom: 24px;
 }
 
 .main-title {
@@ -185,20 +215,65 @@ body {
     letter-spacing: 0.3px;
 }
 
+/* ---------- STYLE TOGGLE (Pilihan Ganda / Kartu Balik) ---------- */
+.style-toggle {
+    display: flex;
+    background: rgba(255,255,255,0.05);
+    border: 1px solid rgba(255,255,255,0.12);
+    border-radius: 30px;
+    padding: 5px;
+    margin: 0 auto 28px auto;
+    max-width: 340px;
+    position: relative;
+}
+.style-toggle button {
+    flex: 1;
+    border: none;
+    background: transparent;
+    color: var(--text-muted);
+    font-weight: 700;
+    font-size: 0.8rem;
+    padding: 11px 10px;
+    border-radius: 24px;
+    cursor: pointer;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 7px;
+    transition: color 0.25s ease;
+    position: relative;
+    z-index: 2;
+}
+.style-toggle button .icon { width: 16px; height: 16px; }
+.style-toggle button.active { color: #06060c; }
+.style-toggle-glider {
+    position: absolute;
+    top: 5px; left: 5px;
+    width: calc(50% - 5px);
+    height: calc(100% - 10px);
+    border-radius: 24px;
+    background: linear-gradient(135deg, var(--neon-cyan), var(--neon-purple));
+    box-shadow: 0 0 16px rgba(0, 243, 255, 0.4);
+    transition: transform 0.35s var(--ease-pop);
+    z-index: 1;
+}
+.style-toggle-glider.pos-flip { transform: translateX(100%); background: linear-gradient(135deg, var(--neon-pink), var(--neon-purple)); box-shadow: 0 0 16px rgba(255, 46, 146, 0.4); }
+
 /* =========================================================
-   SHARD MENU — filled, luminous, tactile
+   SHARD MENU — staggered gem cluster
    ========================================================= */
 .menu-grid {
-    display: flex;
-    flex-wrap: wrap;
-    justify-content: center;
-    gap: 34px;
-    padding: 20px 0;
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    column-gap: 22px;
+    row-gap: 8px;
+    padding: 10px 6px 30px 6px;
+    justify-items: center;
 }
 
 .diamond-btn {
-    width: 138px;
-    height: 138px;
+    width: 132px;
+    height: 132px;
     border: none;
     border-radius: 28px;
     transform: rotate(45deg);
@@ -211,10 +286,11 @@ body {
     overflow: hidden;
     animation: shard-bob 6s ease-in-out infinite;
 }
+.diamond-btn.size-sm { width: 104px; height: 104px; }
 .diamond-btn:nth-child(1) { animation-delay: 0s; }
-.diamond-btn:nth-child(2) { animation-delay: 1.4s; }
-.diamond-btn:nth-child(3) { animation-delay: 2.8s; }
-.diamond-btn:nth-child(4) { animation-delay: 4.2s; }
+.diamond-btn:nth-child(2) { animation-delay: 1.4s; margin-top: 46px; }
+.diamond-btn:nth-child(3) { animation-delay: 2.8s; margin-top: -14px; }
+.diamond-btn:nth-child(4) { animation-delay: 4.2s; margin-top: 30px; align-self: start; }
 
 @keyframes shard-bob {
     0%, 100% { transform: rotate(45deg) translateY(0); }
@@ -222,7 +298,6 @@ body {
 }
 
 .diamond-btn::before {
-    /* glass sheen sweep */
     content: '';
     position: absolute;
     top: -120%; left: -60%;
@@ -245,11 +320,13 @@ body {
 .neon-pink   { background: var(--grad-pink);   box-shadow: 0 10px 28px -6px rgba(230, 0, 110, 0.55), inset 0 0 20px rgba(255,255,255,0.15); }
 .neon-purple { background: var(--grad-purple); box-shadow: 0 10px 28px -6px rgba(106, 0, 224, 0.55), inset 0 0 20px rgba(255,255,255,0.15); }
 .neon-yellow { background: var(--grad-yellow); box-shadow: 0 10px 28px -6px rgba(255, 157, 0, 0.55), inset 0 0 20px rgba(255,255,255,0.15); }
+.neon-teal   { background: var(--grad-teal);   box-shadow: 0 10px 28px -6px rgba(0, 168, 132, 0.55), inset 0 0 20px rgba(255,255,255,0.15); }
 
 .neon-cyan:hover   { box-shadow: 0 14px 34px -4px rgba(0, 150, 255, 0.8), inset 0 0 24px rgba(255,255,255,0.25); }
 .neon-pink:hover   { box-shadow: 0 14px 34px -4px rgba(230, 0, 110, 0.8), inset 0 0 24px rgba(255,255,255,0.25); }
 .neon-purple:hover { box-shadow: 0 14px 34px -4px rgba(106, 0, 224, 0.8), inset 0 0 24px rgba(255,255,255,0.25); }
 .neon-yellow:hover { box-shadow: 0 14px 34px -4px rgba(255, 157, 0, 0.8), inset 0 0 24px rgba(255,255,255,0.25); }
+.neon-teal:hover   { box-shadow: 0 14px 34px -4px rgba(0, 168, 132, 0.8), inset 0 0 24px rgba(255,255,255,0.25); }
 
 .diamond-content {
     transform: rotate(-45deg);
@@ -258,32 +335,35 @@ body {
     align-items: center;
     justify-content: center;
     text-align: center;
-    width: 148px;
-    height: 148px;
+    width: 140px;
+    height: 140px;
 }
+.size-sm .diamond-content { width: 112px; height: 112px; }
 
 .btn-icon {
-    font-size: 2.1rem;
+    width: 34px; height: 34px;
     margin-bottom: 8px;
+    color: #fff;
     filter: drop-shadow(0 2px 4px rgba(0,0,0,0.35));
 }
+.size-sm .btn-icon { width: 26px; height: 26px; }
 
 .btn-title {
     color: #fff;
-    font-size: 0.95rem;
+    font-size: 0.92rem;
     font-weight: 800;
-    margin-bottom: 4px;
+    margin-bottom: 3px;
     text-shadow: 0 1px 3px rgba(0,0,0,0.3);
 }
+.size-sm .btn-title { font-size: 0.78rem; }
 
 .btn-desc {
     color: rgba(255,255,255,0.85);
-    font-size: 0.68rem;
+    font-size: 0.66rem;
     padding: 0 10px;
     font-weight: 500;
 }
-
-.list-btn-container { margin-top: 10px; }
+.size-sm .btn-desc { display: none; }
 
 /* =========================================================
    QUIZ PAGE
@@ -315,8 +395,12 @@ body {
     cursor: pointer;
     font-weight: bold;
     transition: 0.25s;
+    display: flex;
+    align-items: center;
+    gap: 6px;
 }
 .exit-btn:hover { background: rgba(255, 46, 146, 0.2); box-shadow: 0 0 14px var(--neon-pink); }
+.exit-btn .icon { width: 14px; height: 14px; }
 
 .score-board {
     display: flex;
@@ -325,10 +409,14 @@ body {
     font-size: 1.05rem;
     font-weight: bold;
 }
+.score-pill { display: flex; align-items: center; gap: 5px; }
+.score-pill .icon { width: 16px; height: 16px; }
 #streakDisplay { color: #ff6b6b; text-shadow: 0 0 6px #ff6b6b; transition: transform 0.2s; }
+#streakDisplay .icon { color: #ff6b6b; }
 #streakDisplay.pulse { animation: streak-pop 0.35s var(--ease-pop); }
 @keyframes streak-pop { 0% { transform: scale(1); } 50% { transform: scale(1.35); } 100% { transform: scale(1); } }
 #scoreDisplay { color: var(--neon-cyan); text-shadow: 0 0 6px var(--neon-cyan); }
+#scoreDisplay .icon { color: var(--neon-cyan); }
 
 /* Loading */
 .loading-screen, .result-screen {
@@ -386,9 +474,9 @@ body {
 .flashcard.is-flipped {
     transform: rotateY(180deg);
 }
+.flashcard.no-flip { cursor: default; }
 
 .flashcard.wrong-shake { animation: shake 0.4s; }
-.flashcard.answer-glow-correct { box-shadow: none; }
 
 .card-face {
     position: absolute;
@@ -443,7 +531,7 @@ body {
     gap: 6px;
     opacity: 0.75;
 }
-.flip-hint svg { width: 13px; height: 13px; animation: flip-hint-spin 2.4s linear infinite; }
+.flip-hint .icon { width: 13px; height: 13px; animation: flip-hint-spin 2.4s linear infinite; }
 @keyframes flip-hint-spin { to { transform: rotate(360deg); } }
 
 .question-hint {
@@ -461,8 +549,8 @@ body {
     word-break: break-word;
 }
 
-.answer-hiragana { color: var(--neon-pink); font-size: 1.6rem; margin-bottom: 10px; text-shadow: 0 0 10px rgba(255,46,146,0.5); }
-.answer-arti { color: var(--neon-cyan); font-size: 1.25rem; font-weight: 600; }
+.answer-main { color: var(--neon-cyan); font-size: 1.7rem; font-weight: 700; text-shadow: 0 0 10px rgba(0,243,255,0.5); }
+.answer-sub { color: var(--neon-pink); font-size: 1.1rem; margin-top: 10px; font-weight: 600; }
 
 /* Options */
 .options-grid {
@@ -525,7 +613,7 @@ body {
     100% { transform: translateX(0); }
 }
 
-/* True flashcard controls */
+/* Kartu Balik controls */
 #trueFlashcardControls { display: flex; flex-direction: column; gap: 12px; }
 #nextCardControls { display: flex; gap: 10px; }
 
@@ -540,7 +628,12 @@ body {
     font-weight: bold;
     box-shadow: 0 0 18px rgba(181, 56, 255, 0.5);
     transition: transform 0.2s ease, box-shadow 0.2s ease;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 8px;
 }
+.action-btn .icon { width: 17px; height: 17px; }
 .action-btn:hover { transform: translateY(-2px); box-shadow: 0 4px 24px rgba(181, 56, 255, 0.7); }
 .action-btn:active { transform: translateY(0) scale(0.97); }
 
@@ -603,8 +696,8 @@ body {
 
 /* ---------- RESPONSIVE ---------- */
 @media (max-width: 380px) {
-    .diamond-btn { width: 118px; height: 118px; }
-    .diamond-content { width: 128px; height: 128px; }
+    .diamond-btn { width: 108px; height: 108px; }
+    .diamond-content { width: 118px; height: 118px; }
     .question-text { font-size: 2.5rem; }
 }
 
