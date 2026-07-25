@@ -6,7 +6,7 @@ document.addEventListener('DOMContentLoaded', () => {
     let userPoints = localStorage.getItem('renshuu_points') || 0;
 
     document.getElementById('userName').innerText = userName;
-    document.getElementById('userInitial').innerText = userName.charAt(0).toUpperCase(); 
+    document.getElementById('userInitial').innerText = userName.charAt(0).toUpperCase();
     document.getElementById('userPoints').innerText = userPoints;
 
     const diamondButtons = document.querySelectorAll('.diamond-btn');
@@ -21,16 +21,36 @@ document.addEventListener('DOMContentLoaded', () => {
     });
 
     const userNameElement = document.getElementById('userName');
-    userNameElement.style.cursor = 'pointer';
     userNameElement.addEventListener('click', () => {
         const newName = prompt("Masukkan namamu:", userName);
         if (newName && newName.trim() !== "") {
             localStorage.setItem('renshuu_username', newName.trim());
-            window.location.reload(); 
+            window.location.reload();
         }
     });
 
-    // --- LOGIKA DAFTAR KOSAKATA (DICTIONARY) ---
+    // --- TOGGLE GAYA LATIHAN: Pilihan Ganda / Kartu Balik ---
+    let selectedStyle = 'mcq';
+    const styleGlider = document.getElementById('styleGlider');
+    const styleButtons = document.querySelectorAll('.style-toggle button');
+    styleButtons.forEach(btn => {
+        btn.addEventListener('click', () => {
+            selectedStyle = btn.getAttribute('data-style');
+            styleButtons.forEach(b => b.classList.remove('active'));
+            btn.classList.add('active');
+            styleGlider.classList.toggle('pos-flip', selectedStyle === 'flip');
+        });
+    });
+
+    // --- NAVIGASI KE MODE KUIS ---
+    document.querySelectorAll('.diamond-btn[data-mode]').forEach(btn => {
+        btn.addEventListener('click', () => {
+            const mode = btn.getAttribute('data-mode');
+            window.location.href = `quiz.html?mode=${mode}&style=${selectedStyle}`;
+        });
+    });
+
+    // --- LOGIKA KAMUS KOSAKATA ---
     const modal = document.getElementById('dictionaryModal');
     const btnOpen = document.getElementById('btnOpenDictionary');
     const btnClose = document.getElementById('btnCloseDictionary');
@@ -38,8 +58,7 @@ document.addEventListener('DOMContentLoaded', () => {
 
     btnOpen.addEventListener('click', async () => {
         modal.style.display = 'flex';
-        
-        // Ambil ID yang sudah dihafal dari Local Storage
+
         let hiddenIds = JSON.parse(localStorage.getItem('renshuu_hidden_ids')) || [];
 
         try {
@@ -51,12 +70,12 @@ document.addEventListener('DOMContentLoaded', () => {
 
             let kanjiData = kanjiSnap.exists() ? kanjiSnap.val() : [];
             let tangoData = tangoSnap.exists() ? tangoSnap.val() : [];
-            
+
             tangoData = tangoData.map(item => ({ id: item.id + 1000, kanji: item.kata, hiragana: item.hiragana, arti: item.arti }));
             let fullData = [...kanjiData, ...tangoData].filter(item => item !== null && item !== undefined);
 
-            dictList.innerHTML = ''; // Bersihkan loading
-            
+            dictList.innerHTML = '';
+
             fullData.forEach(item => {
                 const isHidden = hiddenIds.includes(item.id);
                 const div = document.createElement('div');
@@ -76,12 +95,11 @@ document.addEventListener('DOMContentLoaded', () => {
                 dictList.appendChild(div);
             });
 
-            // Pasang event listener untuk tombol hafal
             document.querySelectorAll('.toggle-hide-btn').forEach(btn => {
                 btn.addEventListener('click', (e) => {
                     const id = parseInt(e.target.getAttribute('data-id'));
                     let currentHidden = JSON.parse(localStorage.getItem('renshuu_hidden_ids')) || [];
-                    
+
                     if (currentHidden.includes(id)) {
                         currentHidden = currentHidden.filter(hId => hId !== id);
                         e.target.innerText = 'Hafal?';
@@ -98,7 +116,7 @@ document.addEventListener('DOMContentLoaded', () => {
             });
 
         } catch (error) {
-            dictList.innerHTML = "<p style='color:red;'>Gagal memuat data.</p>";
+            dictList.innerHTML = "<p style='color:#ff3860;'>Gagal memuat data.</p>";
         }
     });
 
